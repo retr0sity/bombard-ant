@@ -1,6 +1,5 @@
 // script.js
 // Port of bombard-ant.py algorithm to JavaScript
-// Fixed version with corrected calculateKills method
 
 // Wait for the DOM to be fully loaded
 document.addEventListener('DOMContentLoaded', function() {
@@ -14,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
   
   const ctx = canvas.getContext('2d');
   canvas.width = 800;
-  canvas.height = 600;
+  canvas.height = 800; // square like the map, or else a blast looks larger than it is
 
   // UI elements - with null checks
   const popSizeInput = document.getElementById('popSize');
@@ -72,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     calculateKills(ants, distance) {
-      // FIXED: Calculate dmax correctly across all nests
+      // The largest distance between any two nests on the map
       let dmax = 0;
       for (let i = 0; i < nests.length; i++) {
         for (let j = i + 1; j < nests.length; j++) {
@@ -80,18 +79,18 @@ document.addEventListener('DOMContentLoaded', function() {
           if (d > dmax) dmax = d;
         }
       }
-      // Apply formula: ants * dmax / 20.0 * distance + 0.00001
-      return ants * (dmax / 20.0) * distance + 0.00001;
+      // The nearer the bomb, the more ants die. The small number avoids dividing by zero on a direct hit
+      return ants * dmax / (20.0 * distance + 0.00001);
     }
 
     calculateFitness() {
       let total_kills = 0.0;
-      const remaining_ants = nests.map(n => n.amount_of_ants);
+      const remaining_ants = currentNests.map(n => n.amount_of_ants);
       const radius = getBombRadius();
 
       for (const bomb of this.bombs) {
-        for (let i = 0; i < nests.length; i++) {
-          const nest = nests[i];
+        for (let i = 0; i < currentNests.length; i++) {
+          const nest = currentNests[i];
           const distance = this.calculateDistance(nest, bomb);
           
           if (distance <= radius && remaining_ants[i] > 0) {

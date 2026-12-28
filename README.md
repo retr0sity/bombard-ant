@@ -18,18 +18,18 @@ Bombard-ant is an optimization tool that uses a genetic algorithm to strategical
 Clone this repository and ensure you have Python 3 installed.
 
 ```bash
-git clone https://github.com/yourusername/bombard-ant.git
+git clone https://github.com/retr0sity/bombard-ant.git
 cd bombard-ant
 ```
 
 ## Usage
 To run Bombard-ant, execute the main script:
 ```bash
-python bombard_ant.py
+python bombard-ant.py
 ```
 The program outputs the best solution for each generation and the final bomb placements.
 
-##Sample Output
+## Sample Output
 Bombard-ant provides output like the following:
 ```bash
 Generation: 0, Best fitness solution: 1030.543, Max kills: 1030.543
@@ -43,7 +43,7 @@ Ants extermination successful.
 ```
 
 ## Customization
-Adjust the following parameters in bombard_ant.py to control the optimization:
+Adjust the following parameters in bombard-ant.py to control the optimization:
 * POPULATION_SIZE: Number of chromosomes in each generation.
 * MAX_GENERATIONS: Maximum number of generations.
 * CROSSOVER_RATE: Probability of crossover between chromosomes.
@@ -52,7 +52,6 @@ Adjust the following parameters in bombard_ant.py to control the optimization:
 
 ## Future Enhancements
 * Variable Bomb Counts: Dynamically adjust bomb numbers based on nest density.
-* Distance-Based Killing: Improve kill calculations with distance weighting.
 * Visualization: Add graphics to show nest locations, bomb placements, and affected areas.
 
 ## Contributing

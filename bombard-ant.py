@@ -30,7 +30,8 @@ class Chromosome:
                 d = self.calculateDistance(nests[i], nests[j])
                 if d > dmax:
                     dmax = d
-        return ants * dmax / 20.0 * distance + 0.00001
+        # The nearer the bomb, the more ants die. The small number avoids dividing by zero on a direct hit
+        return ants * dmax / (20.0 * distance + 0.00001)
 
     def calculateFitness(self):
         total_kills = 0.0
@@ -39,7 +40,7 @@ class Chromosome:
             for i, nest in enumerate(nests):
                 distance = self.calculateDistance(nest, bomb)
                 if distance <= BOMB_RADIUS:
-                    kills = self.calculateKills(nest.amount_of_ants, distance)
+                    kills = self.calculateKills(remaining_ants[i], distance)
                     if kills >= remaining_ants[i]:
                         total_kills += remaining_ants[i]
                         remaining_ants[i] = 0
@@ -75,10 +76,11 @@ def crossover(parent1, parent2):
                 child1_bombs.append(parent2.bombs[i])
                 child2_bombs.append(parent1.bombs[i])
     else:
-        child1_bombs = [Point(bomb.x, bomb.y, bomb.amount_of_ants) for bomb in parent1.bombs]
-        child2_bombs = [Point(bomb.x, bomb.y, bomb.amount_of_ants) for bomb in parent2.bombs]
-    child1 = Chromosome(child1_bombs)
-    child2 = Chromosome(child2_bombs)
+        child1_bombs = parent1.bombs
+        child2_bombs = parent2.bombs
+    # New points, or else a mutation would also move the bombs of the parents
+    child1 = Chromosome([Point(bomb.x, bomb.y, bomb.amount_of_ants) for bomb in child1_bombs])
+    child2 = Chromosome([Point(bomb.x, bomb.y, bomb.amount_of_ants) for bomb in child2_bombs])
     mutate(child1)
     mutate(child2)
     return child1, child2

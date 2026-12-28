@@ -1,5 +1,4 @@
 // Tests for the web version. Run with: node --test tests/site.test.js
-// A test marked "todo" describes a known bug: it is reported, but does not fail the run.
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const source = fs.readFileSync(path.join(__dirname, '../script.js'), 'utf8');
@@ -52,13 +51,15 @@ test('children do not share bombs with their parents', () => {
   assert.ok(parents.every((p) => p.bombs.every((b) => b.x === -1 && b.y === -1)));
 });
 
-test('a direct hit kills', { todo: 'the formula multiplies by the distance where it should divide' }, () => {
+test('a direct hit kills the whole nest, and further away fewer ants die', () => {
   const { inner } = open();
   const nest = inner.nests[3];
-  assert.ok(new inner.Chromosome([new inner.Point(nest.x, nest.y)]).fitness > 1);
+  const kills = [0, 7, 8, 9, 10].map((distance) => new inner.Chromosome([new inner.Point(nest.x - distance, nest.y)]).fitness);
+  assert.equal(kills[0], nest.amount_of_ants);
+  for (let i = 2; i < kills.length; i++) assert.ok(kills[i] < kills[i - 1] && kills[i] > 0);
 });
 
-test('"Number of Nests" also counts for the kills', { todo: 'nests that are not shown are still bombed, so the kill rate can pass 100%' }, () => {
+test('"Number of Nests" also counts for the kills', () => {
   const { inner } = open({ nestCount: 1 });
   const hidden = inner.nests[3];
   assert.equal(inner.current.length, 1);
