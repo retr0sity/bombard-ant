@@ -1,7 +1,4 @@
-"""Tests for bombard-ant.py. Run with: python -m unittest discover tests
-
-A test marked expectedFailure describes a known bug. Remove the mark together with the bug.
-"""
+"""Tests for bombard-ant.py. Run with: python -m unittest discover tests"""
 import contextlib
 import importlib.util
 import io
@@ -56,11 +53,16 @@ class Fitness(unittest.TestCase):
         near = (nest.x + 5, nest.y)
         self.assertLessEqual(self.bombs(near, near, near).fitness, nest.amount_of_ants)
 
-    @unittest.expectedFailure
-    def test_known_bug_a_direct_hit_kills(self):
-        # The formula multiplies by the distance where it should divide, so at distance 0 nobody dies
+    def test_a_direct_hit_kills_the_whole_nest(self):
         nest = ant.nests[3]
-        self.assertGreater(self.bombs((nest.x, nest.y), (50, 100), (50, 100)).fitness, 1)
+        self.assertEqual(self.bombs((nest.x, nest.y), (50, 100), (50, 100)).fitness, nest.amount_of_ants)
+
+    def test_nearer_bombs_kill_more(self):
+        nest = ant.nests[3]
+        kills = [self.bombs((nest.x - d, nest.y), (50, 100), (50, 100)).fitness for d in (7, 8, 9, 10)]
+        self.assertEqual(kills, sorted(kills, reverse=True))
+        self.assertLess(kills[3], kills[0])
+        self.assertGreater(kills[3], 0)
 
 
 class Evolution(unittest.TestCase):
@@ -73,9 +75,7 @@ class Evolution(unittest.TestCase):
         for child in ant.crossover(ant.population[0], ant.population[1]):
             self.assertEqual(len(child.bombs), 3)
 
-    @unittest.expectedFailure
-    def test_known_bug_children_do_not_change_their_parents(self):
-        # After a crossover the children share their bombs with the parents, so a mutation moves both
+    def test_children_do_not_change_their_parents(self):
         parents = [ant.Chromosome([ant.Point(-1, -1, 0) for _ in range(3)]) for _ in range(2)]
         rates = ant.CROSSOVER_RATE, ant.MUTATION_RATE
         ant.CROSSOVER_RATE = ant.MUTATION_RATE = 1.1
