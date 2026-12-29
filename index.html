@@ -1,696 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bombard-Ant: Genetic Algorithm Optimizer</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 100%);
-            color: #e4e4e4;
-            min-height: 100vh;
-            padding: 20px;
-            line-height: 1.6;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 30px;
-            padding: 30px 20px;
-            position: relative;
-        }
-
-        h1 {
-            font-size: 2.8em;
-            margin-bottom: 8px;
-            background: linear-gradient(45deg, #ff6b6b, #ee5a6f);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            font-weight: 300;
-            letter-spacing: 1px;
-        }
-
-        .subtitle {
-            color: #888;
-            font-size: 1.1em;
-            font-weight: 300;
-        }
-
-        .info-btn {
-            position: absolute;
-            top: 30px;
-            right: 0;
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: #ff6b6b;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.3s;
-            font-size: 1.2em;
-            font-weight: bold;
-        }
-
-        .info-btn:hover {
-            background: rgba(255, 107, 107, 0.2);
-            transform: scale(1.1);
-        }
-
-        .main-content {
-            display: grid;
-            grid-template-columns: 1fr 320px;
-            gap: 25px;
-            margin-bottom: 30px;
-        }
-
-        .canvas-section {
-            background: rgba(255, 255, 255, 0.03);
-            border-radius: 12px;
-            padding: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        canvas {
-            width: 100%;
-            max-width: 800px;
-            aspect-ratio: 1; /* the map is 100 by 100, so a blast stays a circle */
-            margin: 0 auto;
-            background: #000;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            display: block;
-        }
-
-        .controls-section {
-            background: rgba(255, 255, 255, 0.03);
-            border-radius: 12px;
-            padding: 25px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .section-title {
-            margin-bottom: 25px;
-            color: #ff6b6b;
-            font-size: 1.3em;
-            font-weight: 400;
-            letter-spacing: 0.5px;
-        }
-
-        .control-group {
-            margin-bottom: 20px;
-        }
-
-        .control-group label {
-            display: block;
-            margin-bottom: 10px;
-            color: #ccc;
-            font-weight: 400;
-            font-size: 0.95em;
-        }
-
-        .control-group input[type="range"] {
-            width: 100%;
-            height: 4px;
-            border-radius: 2px;
-            background: #333;
-            outline: none;
-            -webkit-appearance: none;
-            margin: 8px 0;
-        }
-
-        .control-group input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #ff6b6b;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .control-group input[type="range"]::-webkit-slider-thumb:hover {
-            background: #ff5252;
-            transform: scale(1.1);
-        }
-
-        .control-group input[type="number"] {
-            width: 100%;
-            padding: 12px;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 6px;
-            color: #e4e4e4;
-            font-size: 14px;
-            transition: all 0.3s;
-        }
-
-        .control-group input[type="number"]:focus {
-            outline: none;
-            border-color: #ff6b6b;
-            background: rgba(255, 107, 107, 0.1);
-        }
-
-        .value-display {
-            display: inline-block;
-            float: right;
-            color: #ff6b6b;
-            font-weight: 500;
-            min-width: 40px;
-            text-align: right;
-        }
-
-        .button-group {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 25px;
-        }
-
-        button {
-            padding: 14px;
-            border: none;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.3s;
-            letter-spacing: 0.5px;
-        }
-
-        .btn-start {
-            background: linear-gradient(45deg, #ff6b6b, #ee5a6f);
-            color: white;
-            grid-column: 1 / -1;
-        }
-
-        .btn-start:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.3);
-        }
-
-        .btn-stop {
-            background: rgba(255, 255, 255, 0.1);
-            color: #e4e4e4;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .btn-stop:hover {
-            background: rgba(255, 255, 255, 0.15);
-            border-color: rgba(255, 255, 255, 0.3);
-        }
-
-        .btn-reset {
-            background: rgba(255, 255, 255, 0.05);
-            color: #e4e4e4;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .btn-reset:hover {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: rgba(255, 255, 255, 0.2);
-        }
-
-        .stats {
-            background: rgba(255, 107, 107, 0.08);
-            padding: 20px;
-            border-radius: 8px;
-            margin: 25px 0;
-            border: 1px solid rgba(255, 107, 107, 0.2);
-        }
-
-        .stats h4 {
-            margin-bottom: 15px;
-            color: #ff6b6b;
-            font-weight: 500;
-        }
-
-        .stat-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 12px;
-            padding: 10px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 6px;
-            font-size: 0.95em;
-        }
-
-        .stat-label {
-            color: #aaa;
-        }
-
-        .stat-value {
-            color: #ff6b6b;
-            font-weight: 500;
-        }
-
-        .legend {
-            margin: 25px 0;
-        }
-
-        .legend h4 {
-            margin-bottom: 15px;
-            color: #ff6b6b;
-            font-weight: 500;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            margin-bottom: 12px;
-            font-size: 0.9em;
-        }
-
-        .legend-color {
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            margin-right: 12px;
-            flex-shrink: 0;
-        }
-
-        .github-link {
-            text-align: center;
-            margin: 25px 0;
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.03);
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .github-link a {
-            color: #ff6b6b;
-            text-decoration: none;
-            font-weight: 500;
-            transition: all 0.3s;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .github-link a:hover {
-            color: #ff5252;
-            transform: translateY(-1px);
-        }
-
-        /* Modal Styles */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.8);
-            backdrop-filter: blur(5px);
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .modal-content {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            border-radius: 12px;
-            padding: 40px;
-            max-width: 800px;
-            max-height: 80vh;
-            overflow-y: auto;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-            position: relative;
-        }
-
-        .close-btn {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background: rgba(255, 107, 107, 0.2);
-            border: 1px solid rgba(255, 107, 107, 0.3);
-            color: #ff6b6b;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.3s;
-            font-size: 1.1em;
-        }
-
-        .close-btn:hover {
-            background: rgba(255, 107, 107, 0.3);
-            transform: scale(1.1);
-        }
-
-        .modal h2 {
-            color: #ff6b6b;
-            margin-bottom: 25px;
-            font-size: 2em;
-            font-weight: 300;
-        }
-
-        .modal-section {
-            margin-bottom: 30px;
-        }
-
-        .modal-section h3 {
-            color: #ff6b6b;
-            margin-bottom: 15px;
-            font-size: 1.3em;
-            font-weight: 400;
-        }
-
-        .modal-section p {
-            margin-bottom: 15px;
-            color: #ccc;
-            line-height: 1.7;
-        }
-
-        .modal-section ul {
-            margin-left: 20px;
-            margin-bottom: 15px;
-        }
-
-        .modal-section li {
-            margin-bottom: 8px;
-            color: #ccc;
-        }
-
-        .scenario-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-top: 15px;
-        }
-
-        .scenario-card {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 20px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .scenario-card h4 {
-            color: #ff6b6b;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-
-        .footer {
-            text-align: center;
-            padding: 30px 20px;
-            margin-top: 40px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            color: #666;
-            font-size: 0.9em;
-        }
-
-        .footer a {
-            color: #ff6b6b;
-            text-decoration: none;
-            transition: all 0.3s;
-        }
-
-        .footer a:hover {
-            color: #ff5252;
-        }
-
-        .powered-by {
-            font-style: italic;
-            margin-top: 8px;
-            opacity: 0.8;
-        }
-
-        @media (max-width: 968px) {
-            .main-content {
-                grid-template-columns: 1fr;
-            }
-            
-            h1 {
-                font-size: 2.2em;
-            }
-            
-            .button-group {
-                grid-template-columns: 1fr;
-            }
-            
-            .scenario-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .modal-content {
-                margin: 20px;
-                padding: 30px 20px;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bombard-Ant: a genetic algorithm you can watch</title>
+<meta name="description" content="A genetic algorithm looks for the best places to drop bombs on ant nests. Watch it run in the browser, change the settings and read how it works.">
+<meta property="og:title" content="Bombard-Ant">
+<meta property="og:description" content="Watch a genetic algorithm look for the best places to drop bombs on ant nests, and read how it works.">
+<meta property="og:image" content="https://retr0sity.github.io/bombard-ant/preview.png">
+<meta property="og:url" content="https://retr0sity.github.io/bombard-ant/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
 </head>
-
 <body>
-    <div class="container">
-        <header>
-            <h1>Bombard-Ant</h1>
-            <p class="subtitle">Genetic Algorithm-Powered Bomb Placement Optimizer</p>
-            <div class="info-btn" onclick="openDocumentation()">ℹ</div>
-        </header>
+<header class="top wrap">
+  <a class="name" href="#start">Bombard-Ant</a>
+  <nav><a href="#how">How it works</a><a href="#run">Run it</a><a href="https://github.com/retr0sity/bombard-ant">Code</a></nav>
+</header>
 
-        <div class="main-content">
-            <div class="canvas-section">
-                <canvas id="canvas"></canvas>
-            </div>
+<main id="start">
+<section class="hero wrap">
+  <h1>A genetic algorithm that bombs ant nests</h1>
+  <p class="lead">A genetic algorithm solves a problem a bit like evolution does. It starts with random attempts, mixes the better ones with each other, and changes a few at random.</p>
+  <p class="lead">Here, the problem is where to drop three bombs so that they hit as many ants as possible. The largest nest has almost ten times as many ants as the smallest.</p>
+</section>
 
-            <div class="controls-section">
-                <h3 class="section-title">Controls</h3>
-                
-                <div class="button-group">
-                    <button class="btn-start" onclick="startSimulation()">▶ Start Evolution</button>
-                    <button class="btn-stop" onclick="stopSimulation()">⏸ Pause</button>
-                    <button class="btn-reset" onclick="resetSimulation()">↻ Reset</button>
-                </div>
-
-                <div class="control-group">
-                    <label>
-                        Population Size
-                        <span class="value-display" id="popSizeValue">50</span>
-                    </label>
-                    <input type="range" id="popSize" min="10" max="200" value="50" oninput="updateValue('popSize', this.value)">
-                </div>
-
-                <div class="control-group">
-                    <label>
-                        Mutation Rate
-                        <span class="value-display" id="mutationValue">2%</span>
-                    </label>
-                    <input type="range" id="mutation" min="1" max="50" value="2" oninput="updateValue('mutation', this.value)">
-                </div>
-
-                <div class="control-group">
-                    <label>
-                        Crossover Rate
-                        <span class="value-display" id="crossoverValue">80%</span>
-                    </label>
-                    <input type="range" id="crossover" min="10" max="100" value="80" oninput="updateValue('crossover', this.value)">
-                </div>
-
-                <div class="control-group">
-                    <label>
-                        Bomb Radius
-                        <span class="value-display" id="radiusValue">10</span>
-                    </label>
-                    <input type="range" id="radius" min="5" max="30" value="10" oninput="updateValue('radius', this.value)">
-                </div>
-
-                <div class="control-group">
-                    <label>Number of Bombs</label>
-                    <input type="number" id="bombCount" min="1" max="10" value="3">
-                </div>
-
-                <div class="control-group">
-                    <label>Number of Nests</label>
-                    <input type="number" id="nestCount" min="1" max="12" value="12">
-                </div>
-
-                <div class="stats">
-                    <h4>Statistics</h4>
-                    <div class="stat-item">
-                        <span class="stat-label">Generation:</span>
-                        <span class="stat-value" id="generation">0</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">Best Fitness:</span>
-                        <span class="stat-value" id="bestFitness">0</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">Total Ants:</span>
-                        <span class="stat-value" id="totalAnts">0</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">Kill Rate:</span>
-                        <span class="stat-value" id="killRate">0%</span>
-                    </div>
-                </div>
-
-                <div class="legend">
-                    <h4>Legend</h4>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: #8b4513;"></div>
-                        <span>Ant Nests</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: #ff4444;"></div>
-                        <span>Bombs</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: rgba(255, 68, 68, 0.2); border: 1px solid #ff4444;"></div>
-                        <span>Blast Radius</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: #00ff00;"></div>
-                        <span>Live Ants</span>
-                    </div>
-                </div>
-
-                <div class="github-link">
-                    <a href="https://github.com/retr0sity/bombard-ant" target="_blank">
-                        <span>📁</span>
-                        <span>View Source Code on GitHub</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Documentation Modal -->
-        <div id="documentationModal" class="modal">
-            <div class="modal-content">
-                <span class="close-btn" onclick="closeDocumentation()">×</span>
-                
-                <h2>Bombard-Ant Documentation</h2>
-                
-                <div class="modal-section">
-                    <h3>What is Bombard-Ant?</h3>
-                    <p>
-                        Bombard-Ant is an interactive simulation that demonstrates genetic algorithms by solving 
-                        the optimization problem of placing bombs to maximize ant extermination across multiple nests.
-                    </p>
-                </div>
-
-                <div class="modal-section">
-                    <h3>Genetic Algorithm Concepts</h3>
-                    <p>This simulation teaches several key concepts in evolutionary computation:</p>
-                    <ul>
-                        <li><strong>Population:</strong> A set of candidate solutions (bomb placements)</li>
-                        <li><strong>Chromosomes:</strong> Individual solutions represented as bomb coordinates</li>
-                        <li><strong>Fitness Function:</strong> Measures how effective a solution is (ants killed)</li>
-                        <li><strong>Selection:</strong> Roulette wheel selection chooses parents based on fitness</li>
-                        <li><strong>Crossover:</strong> Combines genetic material from two parents</li>
-                        <li><strong>Mutation:</strong> Introduces random changes to maintain diversity</li>
-                        <li><strong>Evolution:</strong> The process of generating new populations over generations</li>
-                    </ul>
-                </div>
-
-                <div class="modal-section">
-                    <h3>How It Works</h3>
-                    <p>
-                        The algorithm starts with random bomb placements and evolves better solutions over generations.
-                        Each chromosome represents bomb positions, and the fitness is calculated based on how many ants
-                        are within the blast radius of each bomb. The kill calculation considers both distance from nests
-                        and the maximum distance between any two nests in the environment.
-                    </p>
-                </div>
-
-                <div class="modal-section">
-                    <h3>Learning Scenarios</h3>
-                    <div class="scenario-grid">
-                        <div class="scenario-card">
-                            <h4>Parameter Tuning</h4>
-                            <p>Experiment with different mutation rates, population sizes, and crossover rates to see how they affect convergence speed and solution quality.</p>
-                        </div>
-                        <div class="scenario-card">
-                            <h4>Constraint Exploration</h4>
-                            <p>Test how changing bomb radius and count affects the optimization landscape and solution strategies.</p>
-                        </div>
-                        <div class="scenario-card">
-                            <h4>Fitness Landscape</h4>
-                            <p>Observe how the algorithm navigates complex multi-modal fitness landscapes with multiple local optima.</p>
-                        </div>
-                        <div class="scenario-card">
-                            <h4>Real-world Applications</h4>
-                            <p>Understand how similar algorithms optimize resource placement, facility location, and coverage problems.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-section">
-                    <h3>Real-World Applications</h3>
-                    <p>
-                        The concepts demonstrated here apply to numerous real-world optimization problems:
-                        facility location, wireless network coverage, sensor placement, resource allocation,
-                        and any scenario requiring optimal placement of resources with coverage constraints.
-                    </p>
-                </div>
-
-                <div class="modal-section">
-                    <h3>Technical Details</h3>
-                    <p>
-                        <strong>Algorithm:</strong> Steady-state genetic algorithm with roulette wheel selection<br>
-                        <strong>Representation:</strong> Real-valued coordinates for bomb positions<br>
-                        <strong>Fitness:</strong> Weighted kill count based on distance and ant population<br>
-                        <strong>Termination:</strong> Fixed number of generations (100 by default)<br>
-                        <strong>Nests:</strong> 12 ant nests with varying populations (100-967 ants)
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <footer class="footer">
-            <p>© 2024 Bombard-Ant Simulation</p>
-            <p class="powered-by">Powered by <a href="https://github.com/retr0sity" target="_blank">Ioannis Karkalas</a></p>
-        </footer>
+<section class="wrap">
+  <p class="try">Press <b>Start</b> and watch the small dots. Each one is a bomb in one of the 50 plans. They begin all over the map, and gather where the best plans are.</p>
+  <div class="demo">
+    <div class="map">
+      <canvas id="canvas" role="img" aria-label="Map with the ant nests, the bombs of the best plan so far, and the bombs of all other plans"></canvas>
+      <ul class="legend">
+        <li><i class="ant"></i>10 ants</li><li><i class="hit"></i>10 ants hit</li><li><i class="bomb"></i>best plan so far</li><li><i class="plan"></i>all other plans</li>
+      </ul>
     </div>
+    <div class="side">
+      <div class="buttons">
+        <button class="main" id="startButton" onclick="toggleSimulation()">Start</button>
+        <button onclick="oneGeneration()">One generation</button>
+        <button onclick="resetSimulation()">Start over</button>
+      </div>
+      <dl class="numbers">
+        <div><dt>Ants hit</dt><dd id="killRate">0%</dd></div>
+        <div><dt>Generation</dt><dd><span id="generation">0</span><small> of 100</small></dd></div>
+      </dl>
+      <figure>
+        <canvas id="chart" width="640" height="200" role="img" aria-label="Ants hit in every generation: the best plan so far, and the average of all plans"></canvas>
+        <figcaption><i class="best"></i>best plan so far <i class="average"></i>average of all plans</figcaption>
+      </figure>
+      <div class="sliders">
+        <label for="popSize">Plans in a generation <output id="popSizeValue">50</output></label>
+        <input type="range" id="popSize" min="10" max="200" step="10" value="50" oninput="updateValue('popSize', this.value)">
+        <label for="mutation">Mutation <output id="mutationValue">2%</output></label>
+        <input type="range" id="mutation" min="0" max="50" value="2" oninput="updateValue('mutation', this.value)">
+        <label for="crossover">Crossover <output id="crossoverValue">80%</output></label>
+        <input type="range" id="crossover" min="0" max="100" value="80" oninput="updateValue('crossover', this.value)">
+        <label for="radius">Reach of a bomb <output id="radiusValue">10</output></label>
+        <input type="range" id="radius" min="5" max="30" value="10" oninput="updateValue('radius', this.value)">
+        <label for="bombCount">Bombs <output id="bombCountValue">3</output></label>
+        <input type="range" id="bombCount" min="1" max="10" value="3" oninput="updateValue('bombCount', this.value)">
+        <label for="nestCount">Nests <output id="nestCountValue">12</output></label>
+        <input type="range" id="nestCount" min="1" max="12" value="12" oninput="updateValue('nestCount', this.value)">
+      </div>
+    </div>
+  </div>
+  <p class="note"><span id="bestFitness">0</span> of <span id="totalAnts">0</span> ants are hit by the best plan so far. Every run is different, because the algorithm starts with random plans.</p>
+</section>
 
-    <script src="script.js"></script>
-    <script>
-        // Modal functionality
-        function openDocumentation() {
-            document.getElementById('documentationModal').style.display = 'flex';
-        }
+<section id="how" class="wrap">
+  <h2>From one generation to the next</h2>
+  <p class="lead">These steps repeat 100 times. The algorithm never learns where the nests are. It only finds out how many ants each plan hits.</p>
 
-        function closeDocumentation() {
-            document.getElementById('documentationModal').style.display = 'none';
-        }
+  <div class="step">
+    <div><h3>A plan</h3><p>A plan is a list of places, one for each bomb. The first 50 are completely random.</p></div>
+    <div class="row"><span class="gene a">24, 76</span><span class="gene a">67, 80</span><span class="gene a">35, 20</span></div>
+  </div>
+  <div class="step">
+    <div><h3>Counting the ants</h3><p>A bomb hits every ant in a nest when it lands close to it. Further away it hits fewer, and beyond its reach none at all. Ants can't be hit twice, so two bombs on one nest are a waste.</p></div>
+    <dl class="bars"><div><dt>5 away</dt><dd style="--n: 1">100%</dd></div><div><dt>7 away</dt><dd style="--n: .76">76%</dd></div><div><dt>10 away</dt><dd style="--n: .53">53%</dd></div><div><dt>11 away</dt><dd style="--n: 0">0%</dd></div></dl>
+  </div>
+  <div class="step">
+    <div><h3>Choosing the parents</h3><p>Imagine a wheel where every plan has a slice, and a plan that hits more ants has a larger one. The wheel is spun once for each parent. Weak plans are chosen less often, but they still have a chance.</p></div>
+    <div class="slices"><span style="flex: 34">34%</span><span style="flex: 26">26%</span><span style="flex: 19">19%</span><span style="flex: 13">13%</span><span style="flex: 8">8%</span></div>
+  </div>
+  <div class="step">
+    <div><h3>Crossover</h3><p>Two parents make two children. Both lists are cut at the same place, and the ends are swapped. If one parent has a good first bomb and the other a good last one, a child can get both.</p></div>
+    <div class="pairs">
+      <div class="row"><span class="gene a">24, 76</span><span class="gene a">67, 80</span><span class="gene a">35, 20</span></div>
+      <div class="row"><span class="gene b">90, 41</span><span class="gene b">12, 58</span><span class="gene b">84, 6</span></div>
+      <p>become</p>
+      <div class="row"><span class="gene a">24, 76</span><span class="gene a">67, 80</span><span class="gene b">84, 6</span></div>
+      <div class="row"><span class="gene b">90, 41</span><span class="gene b">12, 58</span><span class="gene a">35, 20</span></div>
+    </div>
+  </div>
+  <div class="step">
+    <div><h3>Mutation</h3><p>Now and then, a bomb is moved to a random place. Most of the time this makes the plan worse. But without it, the algorithm could only combine places that were already there at the beginning.</p></div>
+    <div class="row"><span class="gene a">24, 76</span><span class="gene new">52, 57</span><span class="gene b">84, 6</span></div>
+  </div>
+</section>
 
-        // Close modal when clicking outside content
-        window.onclick = function(event) {
-            const modal = document.getElementById('documentationModal');
-            if (event.target === modal) {
-                closeDocumentation();
-            }
-        }
+<section class="wrap">
+  <h2>Things to try</h2>
+  <p class="lead">Each button changes the settings above and starts a new run. The numbers are averages of 40 runs. With the normal settings, the best plan hits about 43% of the ants.</p>
+  <div class="tries">
+    <div><h3>No mutation</h3><p>After a while all plans are the same, and nothing changes any more. The best plan hits about 39%.</p><button onclick="tryOut({ mutation: 0 })">Run it</button></div>
+    <div><h3>Too much mutation</h3><p>Good plans are broken up before they can spread. The average plan only hits about 13%, instead of 38%.</p><button onclick="tryOut({ mutation: 50 })">Run it</button></div>
+    <div><h3>Only ten plans</h3><p>There are fewer places to begin with, and one lucky plan quickly takes over. The best plan hits about 35%.</p><button onclick="tryOut({ popSize: 10 })">Run it</button></div>
+  </div>
+</section>
 
-        // Close modal with Escape key
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                closeDocumentation();
-            }
-        });
-    </script>
+<section id="run" class="wrap run">
+  <div>
+    <h2>Running it</h2>
+    <p>I first wrote this as a Python program that prints its results. The map on this page follows the same rules. You only need Python 3.</p>
+  </div>
+  <pre><code>git clone https://github.com/retr0sity/bombard-ant
+cd bombard-ant
+python bombard-ant.py</code></pre>
+</section>
+</main>
+
+<footer class="wrap"><p>Made by <a href="https://retr0sity.github.io/">Ioannis Karkalas</a></p><p><a href="https://github.com/retr0sity/bombard-ant">Read the code on GitHub</a></p></footer>
 </body>
 </html>

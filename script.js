@@ -14,6 +14,8 @@ document.addEventListener('DOMContentLoaded', function() {
   const ctx = canvas.getContext('2d');
   canvas.width = 800;
   canvas.height = 800; // square like the map, or else a blast looks larger than it is
+  const chart = document.getElementById('chart');
+  const pen = chart.getContext('2d');
 
   // UI elements - with null checks
   const popSizeInput = document.getElementById('popSize');
@@ -26,6 +28,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const bestFitnessLabel = document.getElementById('bestFitness');
   const totalAntsLabel = document.getElementById('totalAnts');
   const killRateLabel = document.getElementById('killRate');
+  const startButton = document.getElementById('startButton');
 
   // Default constants - MATCHING PYTHON SCRIPT
   const DEFAULT_POPULATION_SIZE = 50;
@@ -107,6 +110,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       }
       this.fitness = total_kills;
+      this.remaining = remaining_ants;
       return total_kills;
     }
   }
@@ -130,9 +134,6 @@ document.addEventListener('DOMContentLoaded', function() {
   // Simulation state
   let POPULATION_SIZE = DEFAULT_POPULATION_SIZE;
   let MAX_GENERATIONS = DEFAULT_MAX_GENERATIONS;
-  let CROSSOVER_RATE = DEFAULT_CROSSOVER_RATE;
-  let MUTATION_RATE = DEFAULT_MUTATION_RATE;
-  let BOMB_RADIUS = DEFAULT_BOMB_RADIUS;
   let BOMBS_PER_CHROMOSOME = DEFAULT_BOMB_COUNT;
 
   let population = [];
@@ -140,46 +141,54 @@ document.addEventListener('DOMContentLoaded', function() {
   let running = false;
   let bestSolution = null;
   let bestFitness = 0;
+  let history = []; // for the chart: [best so far, average] of every generation
   let simTimer = null;
 
-  // Configuration getters
+  // Configuration getters. Zero is a valid choice too
+  function setting(input, standard) {
+    const value = parseInt(input.value);
+    return Number.isNaN(value) ? standard : value;
+  }
+
   function getPopulationSize() {
-    return parseInt(popSizeInput.value) || POPULATION_SIZE;
+    return setting(popSizeInput, DEFAULT_POPULATION_SIZE);
   }
 
   function getMutationRate() {
-    return (parseInt(mutationInput.value) / 100) || MUTATION_RATE;
+    return setting(mutationInput, DEFAULT_MUTATION_RATE * 100) / 100;
   }
 
   function getCrossoverRate() {
-    return (parseInt(crossoverInput.value) / 100) || CROSSOVER_RATE;
+    return setting(crossoverInput, DEFAULT_CROSSOVER_RATE * 100) / 100;
   }
 
   function getBombRadius() {
-    return parseInt(radiusInput.value) || BOMB_RADIUS;
+    return setting(radiusInput, DEFAULT_BOMB_RADIUS);
   }
 
   function getBombCount() {
-    return parseInt(bombCountInput.value) || BOMBS_PER_CHROMOSOME;
+    return setting(bombCountInput, DEFAULT_BOMB_COUNT);
   }
 
   function getNestCount() {
-    return parseInt(nestCountInput.value) || nests.length;  // Use all nests by default
-}
+    return setting(nestCountInput, nests.length);
+  }
 
   // Update UI elements to match Python defaults
-  function initializeUIWithPythonDefaults() {
-    if (popSizeInput) popSizeInput.value = DEFAULT_POPULATION_SIZE;
-    if (mutationInput) mutationInput.value = DEFAULT_MUTATION_RATE * 100; // Convert to percentage
-    if (crossoverInput) crossoverInput.value = DEFAULT_CROSSOVER_RATE * 100; // Convert to percentage
-    if (radiusInput) radiusInput.value = DEFAULT_BOMB_RADIUS;
-    if (bombCountInput) bombCountInput.value = DEFAULT_BOMB_COUNT;
-    
-    // Update the display values
-    updateValue('popSize', DEFAULT_POPULATION_SIZE);
-    updateValue('mutation', DEFAULT_MUTATION_RATE * 100);
-    updateValue('crossover', DEFAULT_CROSSOVER_RATE * 100);
-    updateValue('radius', DEFAULT_BOMB_RADIUS);
+  const DEFAULTS = {
+    popSize: DEFAULT_POPULATION_SIZE,
+    mutation: DEFAULT_MUTATION_RATE * 100,
+    crossover: DEFAULT_CROSSOVER_RATE * 100,
+    radius: DEFAULT_BOMB_RADIUS,
+    bombCount: DEFAULT_BOMB_COUNT,
+    nestCount: nests.length,
+  };
+
+  function setSliders(values) {
+    for (const [id, value] of Object.entries({ ...DEFAULTS, ...values })) {
+      document.getElementById(id).value = value;
+      showValue(id, value);
+    }
   }
 
   // Update nests based on nest count
@@ -212,6 +221,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     bestSolution = findBestSolution();
     bestFitness = bestSolution ? bestSolution.fitness : 0;
+    history = [[bestFitness, averageFitness()]];
   }
 
   function mutate(chromosome) {
@@ -299,86 +309,108 @@ document.addEventListener('DOMContentLoaded', function() {
     return best;
   }
 
+  function averageFitness() {
+    return population.reduce((sum, plan) => sum + plan.fitness, 0) / population.length;
+  }
+
   // --- Drawing Functions ---
+  const darkMode = window.matchMedia?.('(prefers-color-scheme: dark)');
+  darkMode?.addEventListener('change', () => draw());
+
+  function colors() {
+    return darkMode?.matches
+      ? { ground: '#2f1c18', ant: '#f1d9c8', hit: '#6b4a40', bomb: '#ff6b52', blast: 'rgba(255, 107, 82, .16)', plan: '#6cc3d6', line: '#472d28' }
+      : { ground: '#dcc5b4', ant: '#2a1512', hit: '#b99a89', bomb: '#d63a26', blast: 'rgba(214, 58, 38, .17)', plan: '#22697a', line: '#d6c3bd' };
+  }
+
+  function dot(x, y, size, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function draw() {
-    // Clear canvas
-    ctx.fillStyle = '#0a0a0a';
+    const color = colors();
+    ctx.fillStyle = color.ground;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw blast radii first (so they appear behind bombs)
-    if (bestSolution) {
-      const radius = getBombRadius();
-      const scaledRadius = (radius / GRID_W) * canvas.width;
-      
-      for (const bomb of bestSolution.bombs) {
-        ctx.fillStyle = 'rgba(255, 68, 68, 0.15)';
-        ctx.strokeStyle = 'rgba(255, 68, 68, 0.4)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(scaleX(bomb.x), scaleY(bomb.y), scaledRadius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
+    // The reach of the bombs, behind everything else
+    const reach = (getBombRadius() / GRID_W) * canvas.width;
+    for (const bomb of bestSolution.bombs) {
+      dot(scaleX(bomb.x), scaleY(bomb.y), reach, color.blast);
+      ctx.strokeStyle = color.bomb;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     }
 
-    // Draw nests
-    for (const nest of currentNests) {
-      // Nest center
-      ctx.fillStyle = '#8b4513';
-      ctx.beginPath();
-      ctx.arc(scaleX(nest.x), scaleY(nest.y), 8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Ant indicators around nest
-      ctx.fillStyle = '#00ff00';
-      const antCount = Math.min(10, Math.ceil(nest.amount_of_ants / 100));
-      for (let i = 0; i < antCount; i++) {
-        const angle = (i / antCount) * Math.PI * 2;
-        const distance = 15;
-        ctx.beginPath();
-        ctx.arc(
-          scaleX(nest.x) + Math.cos(angle) * distance,
-          scaleY(nest.y) + Math.sin(angle) * distance,
-          2, 0, Math.PI * 2
-        );
-        ctx.fill();
+    // One dot for every ten ants, in a spiral like the seeds of a sunflower. The ants that were hit are pale
+    currentNests.forEach((nest, n) => {
+      const ants = Math.round(nest.amount_of_ants / 10);
+      const alive = Math.round(bestSolution.remaining[n] / 10);
+      for (let i = 0; i < ants; i++) {
+        const distance = 2.9 * Math.sqrt(i + 0.5);
+        const angle = i * 2.39996;
+        dot(scaleX(nest.x) + Math.cos(angle) * distance, scaleY(nest.y) + Math.sin(angle) * distance, 1.9, i < alive ? color.ant : color.hit);
       }
-    }
+    });
 
-    // Draw bombs on top
-    if (bestSolution) {
-      for (const bomb of bestSolution.bombs) {
-        // Bomb core
-        ctx.fillStyle = '#ff4444';
-        ctx.beginPath();
-        ctx.arc(scaleX(bomb.x), scaleY(bomb.y), 6, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Bomb center
-        ctx.fillStyle = '#ffff00';
-        ctx.beginPath();
-        ctx.arc(scaleX(bomb.x), scaleY(bomb.y), 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    // The bombs of the whole generation
+    ctx.globalAlpha = 0.6;
+    for (const plan of population) for (const bomb of plan.bombs) dot(scaleX(bomb.x), scaleY(bomb.y), 3, color.plan);
+    ctx.globalAlpha = 1;
 
+    for (const bomb of bestSolution.bombs) dot(scaleX(bomb.x), scaleY(bomb.y), 8, color.bomb);
+
+    drawChart(color);
     updateStatsOnPage();
+  }
+
+  // The scale ends at the first multiple of 20% above the best plan
+  function drawChart(color) {
+    const total = currentNests.reduce((sum, nest) => sum + nest.amount_of_ants, 0);
+    const top = Math.min(1, Math.ceil((bestFitness / total) * 5 + 0.2) / 5);
+    const left = 58, right = chart.width - 8, bottom = chart.height - 12, height = bottom - 18;
+    const x = (i) => left + (i / MAX_GENERATIONS) * (right - left);
+    const y = (ants) => bottom - (ants / total / top) * height;
+    pen.clearRect(0, 0, chart.width, chart.height);
+    pen.font = '20px Bricolage, sans-serif';
+    pen.textAlign = 'right';
+    pen.textBaseline = 'middle';
+    pen.fillStyle = pen.strokeStyle = color.line;
+    pen.lineWidth = 2;
+    for (const part of [0, 0.5, 1]) {
+      pen.beginPath();
+      pen.moveTo(left, bottom - part * height);
+      pen.lineTo(right, bottom - part * height);
+      pen.stroke();
+    }
+    pen.fillStyle = color.ant;
+    for (const part of [0, 0.5, 1]) pen.fillText(Math.round(part * top * 100) + '%', left - 8, bottom - part * height);
+    [[1, color.plan], [0, color.bomb]].forEach(([which, line]) => {
+      pen.strokeStyle = line;
+      pen.lineWidth = 4;
+      pen.beginPath();
+      history.forEach((values, i) => (i ? pen.lineTo(x(i), y(values[which])) : pen.moveTo(x(i), y(values[which]))));
+      pen.stroke();
+    });
   }
 
   function updateStatsOnPage() {
     const totalAnts = currentNests.reduce((sum, nest) => sum + nest.amount_of_ants, 0);
     generationLabel.textContent = generation;
-    bestFitnessLabel.textContent = Math.round(bestFitness);
-    totalAntsLabel.textContent = totalAnts;
+    bestFitnessLabel.textContent = Math.round(bestFitness).toLocaleString('en');
+    totalAntsLabel.textContent = totalAnts.toLocaleString('en');
     
     const killRate = totalAnts > 0 ? ((bestFitness / totalAnts) * 100) : 0;
-    killRateLabel.textContent = killRate.toFixed(1) + '%';
+    killRateLabel.textContent = Math.round(killRate) + '%';
   }
 
   // --- Simulation Control ---
   function resetSimulation() {
     stopSimulation();
     generation = 0;
+    startButton.textContent = 'Start';
     bestFitness = 0;
     bestSolution = null;
     initializePopulation();
@@ -404,65 +436,75 @@ document.addEventListener('DOMContentLoaded', function() {
       bestSolution = new Chromosome(newBest.bombs.map(b => new Point(b.x, b.y)));
     }
 
+    history.push([bestFitness, averageFitness()]);
     draw();
   }
 
   function startSimulation() {
     if (running) return;
+    if (generation >= MAX_GENERATIONS) resetSimulation();
     running = true;
+    startButton.textContent = 'Pause';
     
     function loop() {
-      if (!running || generation >= MAX_GENERATIONS) {
-        running = false;
-        return;
-      }
+      if (!running) return;
       stepGeneration();
-      simTimer = setTimeout(loop, 50);
+      if (generation >= MAX_GENERATIONS) {
+        stopSimulation();
+        startButton.textContent = 'Run again';
+      } else {
+        simTimer = setTimeout(loop, 90);
+      }
     }
     loop();
   }
 
   function stopSimulation() {
     running = false;
+    startButton.textContent = 'Go on';
     if (simTimer) {
       clearTimeout(simTimer);
       simTimer = null;
     }
   }
 
+  function toggleSimulation() {
+    if (running) stopSimulation();
+    else startSimulation();
+  }
+
+  function oneGeneration() {
+    if (running) stopSimulation();
+    if (generation < MAX_GENERATIONS) stepGeneration();
+    startButton.textContent = generation < MAX_GENERATIONS ? 'Go on' : 'Run again';
+  }
+
+  // A run with some settings changed, and the others as in the beginning
+  function tryOut(values) {
+    setSliders(values);
+    resetSimulation();
+    canvas.scrollIntoView({ block: 'center' });
+    startSimulation();
+  }
+
   // --- UI Update Functions ---
-  function updateValue(elementId, value) {
-    const displayElement = document.getElementById(elementId + 'Value');
-    if (displayElement) {
-      if (elementId === 'mutation' || elementId === 'crossover') {
-        displayElement.textContent = value + '%';
-      } else {
-        displayElement.textContent = value;
-      }
-    }
-    
-    // Reset simulation if parameters change during runtime
-    if (running) {
-      resetSimulation();
-    }
+  function showValue(id, value) {
+    document.getElementById(id + 'Value').textContent = value + (id === 'mutation' || id === 'crossover' ? '%' : '');
+  }
+
+  // Mutation and crossover count from the next generation on. Anything else needs a new run
+  function updateValue(id, value) {
+    showValue(id, value);
+    if (id === 'mutation' || id === 'crossover') return;
+    const wasRunning = running;
+    resetSimulation();
+    if (wasRunning) startSimulation();
   }
 
   // --- Global Function Bindings ---
-  window.startSimulation = startSimulation;
-  window.stopSimulation = stopSimulation;
-  window.resetSimulation = resetSimulation;
-  window.updateValue = updateValue;
+  Object.assign(window, { startSimulation, stopSimulation, resetSimulation, toggleSimulation, oneGeneration, tryOut, updateValue });
 
-  // Initialize event listeners for number inputs
-  if (bombCountInput) {
-    bombCountInput.addEventListener('change', resetSimulation);
-  }
-  if (nestCountInput) {
-    nestCountInput.addEventListener('change', resetSimulation);
-  }
-
-  // Initialize UI with Python defaults and start simulation
-  initializeUIWithPythonDefaults();
+  setSliders({});
   resetSimulation();
 
 });
