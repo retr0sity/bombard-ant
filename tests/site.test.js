@@ -28,7 +28,7 @@ test('starts with the settings of the Python version', () => {
   const page = open();
   assert.equal(page.inner.population.length, 50);
   assert.equal(page.inner.population[0].bombs.length, 3);
-  assert.equal(page.text('totalAnts'), '6947');
+  assert.equal(page.text('totalAnts'), '6,947');
 });
 
 test('evolving keeps the population size and never loses the best solution', () => {
@@ -64,4 +64,19 @@ test('"Number of Nests" also counts for the kills', () => {
   const hidden = inner.nests[3];
   assert.equal(inner.current.length, 1);
   assert.equal(new inner.Chromosome([new inner.Point(hidden.x + 5, hidden.y)]).fitness, 0);
+});
+
+test('no mutation really means none, and no crossover neither', () => {
+  const { inner } = open({ mutation: 0, crossover: 0 });
+  const parents = [1, 2].map((n) => new inner.Chromosome([1, 2, 3].map(() => new inner.Point(n, n))));
+  for (let i = 0; i < 200; i++)
+    inner.crossover(...parents).forEach((child, n) => assert.ok(child.bombs.every((b) => b.x === n + 1 && b.y === n + 1)));
+});
+
+test('a change of the bombs starts a new run, so the result fits what is on the map', () => {
+  const page = open();
+  page.inner.stepGeneration();
+  page.updateValue('radius', 30);
+  assert.equal(page.text('generation'), '0');
+  assert.equal(page.text('radiusValue'), '30');
 });
