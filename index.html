@@ -14,6 +14,7 @@
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="script.js" defer></script>
+<script src="https://retr0sity.github.io/stats.js" defer></script>
 </head>
 <body>
 <header class="top wrap">
@@ -39,9 +40,9 @@
     </div>
     <div class="side">
       <div class="buttons">
-        <button class="main" id="startButton" onclick="toggleSimulation()">Start</button>
-        <button onclick="oneGeneration()">One generation</button>
-        <button onclick="resetSimulation()">Start over</button>
+        <button data-stat="Start or pause" class="main" id="startButton" onclick="toggleSimulation()">Start</button>
+        <button data-stat="One generation" onclick="oneGeneration()">One generation</button>
+        <button data-stat="Start over" onclick="resetSimulation()">Start over</button>
       </div>
       <dl class="numbers">
         <div><dt>Ants hit</dt><dd id="killRate">0%</dd></div>
@@ -53,17 +54,17 @@
       </figure>
       <div class="sliders">
         <label for="popSize">Plans in a generation <output id="popSizeValue">50</output></label>
-        <input type="range" id="popSize" min="10" max="200" step="10" value="50" oninput="updateValue('popSize', this.value)">
+        <input data-stat="Change popSize" type="range" id="popSize" min="10" max="200" step="10" value="50" oninput="updateValue('popSize', this.value)">
         <label for="mutation">Mutation <output id="mutationValue">2%</output></label>
-        <input type="range" id="mutation" min="0" max="50" value="2" oninput="updateValue('mutation', this.value)">
+        <input data-stat="Change mutation" type="range" id="mutation" min="0" max="50" value="2" oninput="updateValue('mutation', this.value)">
         <label for="crossover">Crossover <output id="crossoverValue">80%</output></label>
-        <input type="range" id="crossover" min="0" max="100" value="80" oninput="updateValue('crossover', this.value)">
+        <input data-stat="Change crossover" type="range" id="crossover" min="0" max="100" value="80" oninput="updateValue('crossover', this.value)">
         <label for="radius">Reach of a bomb <output id="radiusValue">10</output></label>
-        <input type="range" id="radius" min="5" max="30" value="10" oninput="updateValue('radius', this.value)">
+        <input data-stat="Change radius" type="range" id="radius" min="5" max="30" value="10" oninput="updateValue('radius', this.value)">
         <label for="bombCount">Bombs <output id="bombCountValue">3</output></label>
-        <input type="range" id="bombCount" min="1" max="10" value="3" oninput="updateValue('bombCount', this.value)">
+        <input data-stat="Change bombCount" type="range" id="bombCount" min="1" max="10" value="3" oninput="updateValue('bombCount', this.value)">
         <label for="nestCount">Nests <output id="nestCountValue">12</output></label>
-        <input type="range" id="nestCount" min="1" max="12" value="12" oninput="updateValue('nestCount', this.value)">
+        <input data-stat="Change nestCount" type="range" id="nestCount" min="1" max="12" value="12" oninput="updateValue('nestCount', this.value)">
       </div>
     </div>
   </div>
@@ -106,9 +107,9 @@
   <h2>Things to try</h2>
   <p class="lead">Each button changes the settings above and starts a new run. The numbers are averages of 40 runs. With the normal settings, the best plan hits about 43% of the ants.</p>
   <div class="tries">
-    <div><h3>No mutation</h3><p>After a while all plans are the same, and nothing changes any more. The best plan hits about 39%.</p><button onclick="tryOut({ mutation: 0 })">Run it</button></div>
-    <div><h3>Too much mutation</h3><p>Good plans are broken up before they can spread. The average plan only hits about 13%, instead of 38%.</p><button onclick="tryOut({ mutation: 50 })">Run it</button></div>
-    <div><h3>Only ten plans</h3><p>There are fewer places to begin with, and one lucky plan quickly takes over. The best plan hits about 35%.</p><button onclick="tryOut({ popSize: 10 })">Run it</button></div>
+    <div><h3>No mutation</h3><p>After a while all plans are the same, and nothing changes any more. The best plan hits about 39%.</p><button data-stat="Experiment: no mutation" onclick="tryOut({ mutation: 0 })">Run it</button></div>
+    <div><h3>Too much mutation</h3><p>Good plans are broken up before they can spread. The average plan only hits about 13%, instead of 38%.</p><button data-stat="Experiment: much mutation" onclick="tryOut({ mutation: 50 })">Run it</button></div>
+    <div><h3>Only ten plans</h3><p>There are fewer places to begin with, and one lucky plan quickly takes over. The best plan hits about 35%.</p><button data-stat="Experiment: ten plans" onclick="tryOut({ popSize: 10 })">Run it</button></div>
   </div>
 </section>
 
@@ -123,6 +124,6 @@ python bombard-ant.py</code></pre>
 </section>
 </main>
 
-<footer class="wrap"><p>Made by <a href="https://retr0sity.github.io/">Ioannis Karkalas</a></p><p><a href="https://github.com/retr0sity/bombard-ant">Read the code on GitHub</a></p></footer>
+<footer class="wrap"><p>Made by <a href="https://retr0sity.github.io/">Ioannis Karkalas</a></p><p><a href="https://github.com/retr0sity/bombard-ant">Read the code on GitHub</a> · <a href="https://retr0sity.github.io/privacy/">Privacy</a></p></footer>
 </body>
 </html>
